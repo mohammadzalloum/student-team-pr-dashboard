@@ -29,7 +29,7 @@ During integration, it becomes difficult to quickly answer:
 * Which team members contributed?
 * Is the repository ready for submission?
 
-GitHub already shows this data, but it is spread across pull requests, branches, checks, commits, and repository files. This dashboard brings the important signals into one instructor-friendly and team-friendly view.
+GitHub already shows this data, but it is spread across pull requests, branches, checks, commits, reviews, and repository files. This dashboard brings the important signals into one instructor-friendly and team-friendly view.
 
 ---
 
@@ -48,7 +48,7 @@ Instead of only showing raw pull requests, the dashboard adds project-level inte
 * Helps answer: **“Can this team submit now?”**
 * Gives a single operational view for training teams and instructors.
 
-This makes the project useful as a layer of workflow intelligence on top of GitHub.
+This makes the project useful as a workflow intelligence layer on top of GitHub.
 
 ---
 
@@ -58,7 +58,35 @@ This project uses the **GitHub REST API** to help student teams and instructors 
 
 The GitHub token is used only by the backend server. The frontend never receives or stores the token.
 
-This makes the project suitable as a GitHub API integration example for the GitHub Developer Program because it demonstrates a real tool built around GitHub repository data and team collaboration workflows.
+This makes the project suitable as a GitHub API integration example because it demonstrates a real tool built around GitHub repository data, team collaboration workflows, and project readiness analysis.
+
+---
+
+## Screenshots
+
+### Pull Request Dashboard
+
+The PR dashboard gives instructors and team members a single view of pull requests, authors, source branches, review state, CI/check status, changed files, commits, update time, and direct GitHub links.
+
+![Pull Request Dashboard](docs/screenshots/pr-dashboard.png)
+
+### Team Contribution Summary
+
+The team summary groups contribution activity by member, including opened PRs, merged PRs, commits, files changed, review participation, branch ownership hints, and latest activity.
+
+![Team Contribution Summary](docs/screenshots/team-summary.png)
+
+### Branch Monitoring
+
+The branch monitor shows active repository branches, last commit time, committer, open PR status, stale status, and ahead/behind information.
+
+![Branch Monitoring](docs/screenshots/branch-monitoring.png)
+
+### Submission Readiness Checklist
+
+The readiness checklist analyzes whether a team repository appears ready for submission by checking role branches, PR review activity, checks, merge conflicts, and required repository files.
+
+![Submission Readiness Checklist](docs/screenshots/readiness-checklist.png)
 
 ---
 
@@ -217,6 +245,9 @@ student-team-pr-dashboard/
     styles/              Global CSS
     package.json         Frontend dependencies and scripts
 
+  docs/
+    screenshots/         README screenshots
+
   .env.example           Safe environment template
   .gitignore             Ignore rules for secrets, caches, and build output
   docker-compose.yml     Local full-stack orchestration
@@ -278,6 +309,19 @@ Set the required values:
 GITHUB_TOKEN=your_token_here
 GITHUB_OWNER=github-owner-or-org
 GITHUB_REPO=repository-name
+GITHUB_ORG=
+GITHUB_BASE_BRANCH=main
+GITHUB_API_URL=https://api.github.com
+ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
+
+Example local configuration:
+
+```bash
+GITHUB_OWNER=mohammadzalloum
+GITHUB_REPO=student-team-pr-dashboard
+GITHUB_ORG=
 GITHUB_BASE_BRANCH=main
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ```
@@ -294,7 +338,16 @@ From the project root:
 python -m venv .venv
 source .venv/bin/activate
 pip install -r api/requirements.txt
-uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Load the environment variables and start the API:
+
+```bash
+set -a
+source .env
+set +a
+
+python -m uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Health checks:
@@ -310,7 +363,7 @@ Expected health response:
 {"status":"ok"}
 ```
 
-If `/readyz` returns a missing token message, add `GITHUB_TOKEN` to `.env` or your shell environment and restart the backend.
+If `/readyz` returns a missing token message, add `GITHUB_TOKEN` to `.env`, reload the environment variables, and restart the backend.
 
 ---
 
@@ -328,6 +381,12 @@ Open:
 
 ```text
 http://localhost:3000
+```
+
+The frontend expects the backend API to be running at:
+
+```text
+http://localhost:8000
 ```
 
 ---
@@ -507,28 +566,6 @@ The UI displays user-friendly messages without exposing secrets.
 
 ---
 
-## Screenshots
-
-Add screenshots after connecting the dashboard to a real repository.
-
-Suggested screenshots:
-
-```text
-docs/screenshots/dashboard.png
-docs/screenshots/pr-detail.png
-docs/screenshots/branches.png
-docs/screenshots/readiness.png
-```
-
-Recommended README layout:
-
-```markdown
-![Dashboard overview](docs/screenshots/dashboard.png)
-![Readiness checklist](docs/screenshots/readiness.png)
-```
-
----
-
 ## Design Decisions
 
 ### Backend-only GitHub token
@@ -559,7 +596,7 @@ The frontend may remember repository owner/name/base branch, but it does not sto
 * Some review and branch protection details may require GitHub GraphQL or additional API permissions.
 * Ahead/behind data may be limited depending on endpoint usage and repository state.
 * The first version does not store historical project analytics.
-* Screenshots need to be added after running the dashboard on a real repository.
+* The first version is optimized for one repository at a time.
 
 ---
 
@@ -583,7 +620,7 @@ The frontend may remember repository owner/name/base branch, but it does not sto
 Before pushing to GitHub, make sure these files are not tracked:
 
 ```bash
-git ls-files | grep -E "node_modules|.next|__pycache__|.env$"
+git ls-files | grep -E '(^|/)(node_modules|\.next|__pycache__)(/|$)|(^|/)\.env$'
 ```
 
 The command should print nothing.
